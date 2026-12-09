@@ -1,6 +1,7 @@
 const form=document.querySelector('#opr-form');
 const statusBox=document.querySelector('#status');
-const button=document.querySelector('#submit-button');
+const pdfButton=document.querySelector('#submit-button');
+const reportButton=document.querySelector('#report-only-button');
 const fields={meetingName:form.elements.meetingName,date:form.elements.date,startTime:form.elements.startTime,endTime:form.elements.endTime,place:form.elements.place,participants:form.elements.participants,summary:form.elements.summary};
 const requiredPhotos=[null,null,null,null];
 let extraPhotos=[];
@@ -35,7 +36,12 @@ function renderExtraPhotos(){
   if(!extraPhotos.length){const empty=document.createElement('div');empty.className='record-empty';empty.append('＋');const text=document.createElement('span');text.textContent='Gambar tambahan yang dipilih akan dipaparkan di sini.';empty.append(text);list.append(empty);return}
   extraPhotos.forEach((file,index)=>{const item=document.createElement('div');item.className='record-thumb';const img=document.createElement('img');img.src=extraUrls[index];img.alt='Catatan setiausaha agung '+(index+1);const name=document.createElement('span');name.textContent=file.name;const remove=document.createElement('button');remove.type='button';remove.setAttribute('aria-label','Buang '+file.name);remove.textContent='×';remove.addEventListener('click',()=>{URL.revokeObjectURL(extraUrls[index]);extraPhotos.splice(index,1);extraUrls.splice(index,1);renderExtraPhotos();updateCount()});item.append(img,name,remove);list.append(item)});
 }
-Object.values(fields).forEach(input=>input.addEventListener('input',()=>{if(input===fields.endTime&&fields.startTime.value&&input.value&&input.value<fields.startTime.value)input.setCustomValidity('Masa tamat mesti selepas masa mula.');else input.setCustomValidity('')}));
+function validateEndTime(){
+  const start=fields.startTime.value,end=fields.endTime.value;
+  fields.endTime.setCustomValidity(start&&end&&end<start?'Masa tamat mesti selepas masa mula.':'');
+}
+fields.startTime.addEventListener('input',validateEndTime);
+fields.endTime.addEventListener('input',validateEndTime);
 
 function imageAsJpeg(file){
   return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(new Error('Tidak dapat membaca salah satu gambar.'));reader.onload=()=>{const image=new Image();image.onerror=()=>reject(new Error('Format gambar tidak dapat dibaca.'));image.onload=()=>{const scale=Math.min(1,1400/Math.max(image.width,image.height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL('image/jpeg',.76))};image.src=reader.result};reader.readAsDataURL(file)});
@@ -77,22 +83,41 @@ function renderArchive(records){archiveList.replaceChildren();if(!records.length
 async function loadArchive(){archiveStatus.textContent='Memuatkan arkib OPR…';archiveStatus.classList.remove('error');try{const r=await fetch('/.netlify/functions/list-oprs');if(r.status===503){archiveStatus.textContent='Arkib belum disambungkan. Pentadbir perlu menyemak tetapan Apps Script di Netlify.';archiveList.replaceChildren();return}const result=await r.json();if(!r.ok)throw new Error(result.error||'Tidak dapat memuatkan arkib.');renderArchive(result.records||[]);archiveStatus.textContent=(result.records||[]).length+' OPR dalam arkib.'}catch(e){archiveStatus.textContent='Arkib tidak dapat dimuatkan. '+(e.message||'Cuba muat semula.');archiveStatus.classList.add('error')}}
 document.querySelector('#refresh-archive').addEventListener('click',loadArchive);
 
+async function submitReport(payload){
+  const response=await fetch('/.netlify/functions/submit-opr',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  const result=await response.json();
+  if(!response.ok||!result.ok)throw new Error(result.error||'Tidak dapat menyimpan laporan.');
+  return result;
+}
+
 form.addEventListener('submit',async event=>{
-  event.preventDefault();statusBox.textContent='';statusBox.className='';
-  if(requiredPhotos.some(x=>!x)){statusBox.textContent='Sila pilih empat gambar wajib dahulu.';statusBox.className='error';return}
+  event.preventDefault();
+  if(pdfButton.disabled)return;
+  statusBox.textContent='';statusBox.className='';
+  const withoutOpr=event.submitter===reportButton;
+  if(withoutOpr){
+    validateEndTime();
+    if(!Object.values(fields).every(input=>input.reportValidity()))return;
+  }
+  if(!withoutOpr&&requiredPhotos.some(photo=>!photo)){statusBox.textContent='Sila pilih empat gambar wajib dahulu.';statusBox.className='error';return}
   if(fields.endTime.value<fields.startTime.value){statusBox.textContent='Masa tamat mesti selepas masa mula.';statusBox.className='error';return}
-  button.disabled=true;button.classList.add('loading');let downloaded=false;
+  const activeButton=withoutOpr?reportButton:pdfButton;
+  pdfButton.disabled=true;reportButton.disabled=true;activeButton.classList.add('loading');let downloaded=false;
   try{
     const v=Object.fromEntries(Object.entries(fields).map(([k,input])=>[k,input.value.trim()]));
+    if(withoutOpr){
+      statusBox.textContent='Menghantar laporan ke Google Sheets…';
+      await submitReport({reportOnly:true,warden:v.meetingName,date:v.date,time:v.startTime,endTime:v.endTime,place:v.place,participants:v.participants,notes:v.summary});
+      statusBox.textContent='Laporan berjaya disimpan ke Google Sheets tanpa OPR.';statusBox.className='success';return;
+    }
     const [main,records]=await Promise.all([Promise.all(requiredPhotos.map(imageAsJpeg)),Promise.all(extraPhotos.map(imageAsJpeg))]);
     const pdf=makePdf(v,main,records),blob=pdf.output('blob'),filename='OPR-Mesyuarat-'+v.date+'-'+safeFilePart(v.meetingName)+'.pdf';
     pdf.save(filename);downloaded=true;
     if(blob.size>4_400_000){statusBox.textContent='PDF telah dimuat turun. Saiznya melebihi had arkib dalam talian; simpan fail PDF ini secara manual.';statusBox.className='error';return}
     statusBox.textContent='PDF dimuat turun. Menyimpan rekod ke Google Drive…';
     const pdfBase64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=()=>reject(new Error('Tidak dapat menyediakan fail PDF.'));reader.readAsDataURL(blob)});
-    const response=await fetch('/.netlify/functions/submit-opr',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({warden:v.meetingName.slice(0,120),date:v.date,time:v.startTime,place:v.place.slice(0,120),notes:v.summary.slice(0,1800),pdfBase64})});
-    const result=await response.json();if(!response.ok)throw new Error(result.error||'Tidak dapat menyimpan OPR.');
+    const result=await submitReport({warden:v.meetingName.slice(0,120),date:v.date,time:v.startTime,place:v.place.slice(0,120),notes:v.summary.slice(0,1800),pdfBase64});
     statusBox.textContent='OPR berjaya disimpan dalam folder Google Drive: '+result.monthFolder;statusBox.className='success';await loadArchive();
-  }catch(error){statusBox.textContent=downloaded?'PDF telah dimuat turun tetapi penyimpanan arkib gagal: '+(error.message||'Sila cuba lagi.'):error.message||'Ralat berlaku. Sila cuba lagi.';statusBox.className='error'}finally{button.disabled=false;button.classList.remove('loading')}
+  }catch(error){statusBox.textContent=downloaded?'PDF telah dimuat turun tetapi penyimpanan arkib gagal: '+(error.message||'Sila cuba lagi.'):error.message||'Ralat berlaku. Sila cuba lagi.';statusBox.className='error'}finally{pdfButton.disabled=false;reportButton.disabled=false;activeButton.classList.remove('loading')}
 });
 loadArchive();

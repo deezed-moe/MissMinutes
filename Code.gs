@@ -19,6 +19,7 @@ function doPost(e) {
     }
 
     if (payload.action === 'upload') return uploadPdf(payload, props);
+    if (payload.action === 'report') return saveReport(payload, props);
     if (payload.action === 'list') return listRecords(props);
     if (payload.action === 'download') return downloadPdf(payload);
 
@@ -76,13 +77,7 @@ function uploadPdf(payload, props) {
     file.getId(), file.getUrl(), monthFolder.getId()
   ];
 
-  const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
-  try {
-    sheet.appendRow(row);
-  } finally {
-    lock.releaseLock();
-  }
+  appendRecord(sheet, row);
 
   return json({
     ok: true,
@@ -92,6 +87,33 @@ function uploadPdf(payload, props) {
     folderId: monthFolder.getId(),
     monthFolder: monthFolderName
   });
+}
+
+function saveReport(payload, props) {
+  const { warden, date, time, endTime, place, participants, notes } = payload;
+  const validText = (value, limit) => typeof value === 'string' && value.trim() && value.length <= limit;
+  const validTime = value => typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+  if (!validText(warden, 160) || !validText(place, 160) || !validText(participants, 500) ||
+      !validText(notes, 1800) || !isValidDate(date) || !validTime(time) || !validTime(endTime) || endTime < time) {
+    return json({ ok: false, error: 'Butiran laporan tidak sah.' });
+  }
+
+  const plainText = value => value.startsWith('=') ? "'" + value : value;
+  const reportNotes = `Masa tamat: ${endTime}\nPihak terlibat: ${participants.trim()}\nRumusan: ${notes.trim()}`;
+  appendRecord(getRecordsSheet(props), [
+    new Date(), plainText(warden.trim()), date, time, plainText(place.trim()), reportNotes, '', '', ''
+  ]);
+  return json({ ok: true, reportSaved: true });
+}
+
+function appendRecord(sheet, row) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    sheet.appendRow(row);
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function listRecords(props) {

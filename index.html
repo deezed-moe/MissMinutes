@@ -15,8 +15,8 @@
     <div class="brand-lockup"><img src="assets/logo-smstj.png" alt="Logo Sekolah Menengah Sains Tuanku Jaafar" class="crest"><div><p class="eyebrow">REKOD MESYUARAT <span>·</span> SMSTJ</p><h1>OPERASI PENGAWAS</h1></div></div>
   </header>
   <main class="page-shell">
-    <div class="page-heading"><span class="heading-marker"></span><div><h2>Sediakan OPR Mesyuarat</h2></div></div>
-    <p class="page-intro">Isi butiran mesyuarat untuk menjana rekod OPR anda.</p>
+    <div class="page-heading"><span class="heading-marker"></span><div><h2>Sediakan Laporan Mesyuarat</h2></div></div>
+    <p class="page-intro">Isi butiran mesyuarat untuk menjana OPR atau menghantar laporan sahaja.</p>
     <form id="opr-form" class="form-panel">
       <section class="form-section">
         <div class="section-heading"><span>01</span><div><h3>Maklumat mesyuarat</h3><p>Butiran asas untuk laporan.</p></div></div>
@@ -31,7 +31,7 @@
         </div>
       </section>
       <section class="form-section">
-        <div class="section-heading"><span>02</span><div><h3>Gambar mesyuarat</h3><p>Empat gambar aktiviti diperlukan untuk laporan utama.</p></div></div>
+        <div class="section-heading"><span>02</span><div><h3>Gambar mesyuarat</h3><p>Empat gambar aktiviti diperlukan untuk menjana PDF sahaja.</p></div></div>
         <div class="photo-grid required-grid">
           <label class="photo-slot"><span class="photo-number">GAMBAR 1 · WAJIB</span><input type="file" accept="image/jpeg,image/png,image/webp" data-photo="0" required><span class="upload-prompt">＋ Pilih gambar</span><span class="upload-preview"></span></label>
           <label class="photo-slot"><span class="photo-number">GAMBAR 2 · WAJIB</span><input type="file" accept="image/jpeg,image/png,image/webp" data-photo="1" required><span class="upload-prompt">＋ Pilih gambar</span><span class="upload-preview"></span></label>
@@ -47,7 +47,11 @@
         <div class="section-heading"><span>04</span><div><h3>Pengesahan</h3><p>Ruang tandatangan untuk dicetak dan dilengkapkan.</p></div></div>
         <div class="signature-preview"><div><b>SETIAUSAHA AGUNG</b><span>Tandatangan</span><i></i><span>Nama / Tarikh</span></div><div><b>GURU PENASIHAT PENGAWAS</b><span>Tandatangan</span><i></i><span>Nama / Tarikh</span></div><div><b>PENOLONG KANAN HAL EHWAL MURID</b><span>Tandatangan</span><i></i><span>Nama / Tarikh</span></div></div>
       </section>
-      <div class="actions"><button id="submit-button" type="submit">Jana PDF <span aria-hidden="true">→</span><span class="spinner"></span></button><p>PDF akan dimuat turun. Jika arkib disediakan, ia juga akan disimpan ke Google Drive.</p></div>
+      <div class="actions">
+        <button id="submit-button" type="submit">Jana PDF <span aria-hidden="true">→</span><span class="spinner"></span></button>
+        <button id="report-only-button" class="report-only-button" type="submit" formnovalidate aria-describedby="report-only-hint">Hantar Tanpa Jana OPR<span class="spinner"></span></button>
+      </div>
+      <p id="report-only-hint" class="action-hint">Tanpa OPR, hanya butiran mesyuarat dihantar ke Google Sheets. Gambar tidak diperlukan.</p>
       <div id="status" role="status" aria-live="polite"></div>
     </form>
     <section class="archive-panel" aria-labelledby="archive-heading"><div class="archive-heading-row"><div><p class="kicker">ARKIB LAPORAN</p><h2 id="archive-heading">OPR terdahulu</h2><p class="archive-intro">Laporan disusun mengikut minggu. Muat turun satu PDF atau semua PDF dalam ZIP mingguan.</p></div><button class="refresh-button" id="refresh-archive" type="button">Muat semula</button></div><div id="archive-status" class="archive-status" role="status" aria-live="polite">Memuatkan arkib OPR…</div><div id="archive-list" class="archive-list"></div></section>

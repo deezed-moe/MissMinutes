@@ -118,11 +118,15 @@ body {
 .signature-preview > div + div { border-left: 1px solid #855538; }
 .signature-preview b { min-height: 28px; color: #ffe2a8; font-size: 10px; line-height: 1.35; text-align: center; }
 .signature-preview i { display: block; margin-top: auto; border-bottom: 1px solid #b18a66; }
-.actions { display: flex; align-items: center; gap: 17px; margin-top: 23px; }
+.actions { display: flex; gap: 10px; margin-top: 23px; }
 .actions > button { border: 0; border-radius: 2px; background: var(--orange-bright); color: #351907; padding: 13px 20px; box-shadow: none; font: 700 14px 'DM Sans', Arial; cursor: pointer; }
+.actions > .report-only-button { background: #acd7c3; color: #183c32; }
+.actions > .report-only-button:hover { background: #c2e7d6; }
+.actions > button:focus-visible { outline: 2px solid #fff1d5; outline-offset: 3px; }
 .actions > button:disabled { opacity: .65; cursor: wait; }
-.actions p { color: #d9c2a4; font-size: 11px; line-height: 1.45; }
+.action-hint { margin: 10px 0 0; color: #d9c2a4; font-size: 11px; line-height: 1.45; }
 .spinner { display: none; width: 14px; height: 14px; margin-left: 8px; border: 2px solid #75401f; border-top-color: #fff3dc; border-radius: 50%; animation: spin .7s linear infinite; vertical-align: middle; }
+.report-only-button .spinner { border-color: #528473; border-top-color: #183c32; }
 button.loading .spinner { display: inline-block; }
 @keyframes spin { to { transform: rotate(360deg); } }
 #status { min-height: 18px; margin-top: 13px; font-size: 12px; }
@@ -173,7 +177,8 @@ footer span { padding: 0 5px; color: #ffca5b; }
   .signature-preview > div + div { border-top: 1px solid #855538; border-left: 0; }
   .records-box-head { align-items: flex-start; flex-direction: column; }
   .record-thumb { width: calc(33.33% - 7px); height: 78px; }
-  .actions { align-items: flex-start; flex-direction: column; gap: 5px; }
+  .actions { gap: 8px; }
+  .actions > button { min-width: 0; padding-inline: 11px; font-size: 13px; }
   .archive-panel { padding: 19px 16px; }
   .archive-heading-row { align-items: flex-start; }
   .record-meta { flex-direction: column; gap: 4px; }
